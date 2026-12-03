@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -199,8 +198,7 @@ func (api *githubPackagesAPI) getUserPackages(ctx context.Context, pagination *P
 	defer api.baseClient.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get github user packages failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("get github user packages", resp)
 	}
 
 	var packages []GitHubPackage
@@ -240,8 +238,7 @@ func (api *githubPackagesAPI) getOrgPackages(ctx context.Context, org string, pa
 	defer api.baseClient.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get github org packages failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("get github org packages", resp)
 	}
 
 	var packages []GitHubPackage
@@ -328,8 +325,7 @@ func (gc *GitHubClient) listPackageVersions(ctx context.Context, packageName str
 	defer gc.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("list package versions failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("list package versions", resp)
 	}
 
 	var versions []GitHubPackageVersion
@@ -376,7 +372,7 @@ func (gc *GitHubClient) findPackageVersionID(ctx context.Context, packageName, r
 		page++
 	}
 
-	return 0, fmt.Errorf("package version not found for reference: %s", reference)
+	return 0, fmt.Errorf("package version %w for reference: %s", ErrNotFound, reference)
 }
 
 func (gc *GitHubClient) deletePackageVersion(ctx context.Context, packageName string, versionID int) error {
@@ -414,10 +410,9 @@ func (gc *GitHubClient) deletePackageVersion(ctx context.Context, packageName st
 	case http.StatusForbidden:
 		return fmt.Errorf("cannot delete package version: insufficient permissions or package has >5,000 downloads")
 	case http.StatusNotFound:
-		return fmt.Errorf("package version not found")
+		return fmt.Errorf("package version %w", ErrNotFound)
 	default:
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("delete package version failed: %s - %s", resp.Status, string(body))
+		return newStatusError("delete package version", resp)
 	}
 }
 

@@ -209,8 +209,7 @@ func (c *BaseClient) GetCatalog(ctx context.Context, pagination *PaginationParam
 	defer c.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get catalog failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("get catalog", resp)
 	}
 
 	var data struct {
@@ -260,8 +259,7 @@ func (c *BaseClient) GetManifest(ctx context.Context, repository, reference stri
 	}
 	defer c.closeBody(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get manifest failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("get manifest", resp)
 	}
 
 	body, err := io.ReadAll(resp.Body)
@@ -425,8 +423,7 @@ func (c *BaseClient) GetBlob(ctx context.Context, repository, digest string) (*B
 	defer c.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get blob failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("get blob", resp)
 	}
 
 	content, err := io.ReadAll(resp.Body)
@@ -478,8 +475,7 @@ func (c *BaseClient) ListTags(ctx context.Context, repository string, pagination
 	defer c.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("list tags failed: %s - %s", resp.Status, string(body))
+		return nil, newStatusError("list tags", resp)
 	}
 
 	var data struct {
@@ -545,8 +541,7 @@ func (c *BaseClient) DeleteManifest(ctx context.Context, repository, digest stri
 	defer c.closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusNoContent {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("delete manifest failed: %s - %s", resp.Status, string(body))
+		return newStatusError("delete manifest", resp)
 	}
 
 	c.logDebug("Registry response",
